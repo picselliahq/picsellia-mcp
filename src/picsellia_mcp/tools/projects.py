@@ -62,6 +62,42 @@ async def picsellia_list_projects(
         raise sdk_error_to_tool_error(exc) from exc
 
 
+@mcp.tool(
+    annotations={
+        "readOnlyHint": False,
+        "destructiveHint": False,
+        "openWorldHint": True,
+    }
+)
+async def picsellia_create_project(
+    ctx: Context,
+    name: str,
+    description: str | None = None,
+    response_format: str = "markdown",
+) -> str:
+    """Create a new project in the organization.
+
+    A Project groups related experiments (training runs). After creation, use
+    picsellia_create_experiment to add experiments to it.
+
+    Args:
+        name: Name for the new project.
+        description: Optional description of the project.
+        response_format: 'markdown' (default) or 'json'.
+    """
+    try:
+        client = _get_client(ctx)
+        kwargs: dict = {"name": name}
+        if description:
+            kwargs["description"] = description
+        project = client.create_project(**kwargs)
+        data = serialize_project(project)
+        data["description"] = description
+        return format_single(data, f"Created Project: {name}", response_format)
+    except Exception as exc:
+        raise sdk_error_to_tool_error(exc) from exc
+
+
 @mcp.tool(annotations=TOOL_ANNOTATIONS)
 async def picsellia_get_project(
     ctx: Context,

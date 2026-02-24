@@ -131,3 +131,125 @@ async def picsellia_launch_experiment(
         return format_single(data, f"Launched Experiment: {experiment_name}")
     except Exception as exc:
         raise sdk_error_to_tool_error(exc) from exc
+
+
+@mcp.tool(
+    annotations={
+        "readOnlyHint": False,
+        "destructiveHint": False,
+        "openWorldHint": True,
+    }
+)
+async def picsellia_attach_dataset_to_experiment(
+    ctx: Context,
+    experiment_name: str,
+    alias: str,
+    dataset_version_id: str,
+    project_name: str | None = None,
+    project_id: str | None = None,
+) -> str:
+    """Attach a dataset version to an existing experiment under a given alias.
+
+    The alias is a role name describing how the dataset is used in the experiment
+    (e.g. "train", "test", "eval"). Use picsellia_list_dataset_versions to find
+    available dataset version IDs.
+
+    Args:
+        experiment_name: Name of the experiment.
+        alias: Role name for this dataset in the experiment (e.g. "train", "test", "eval").
+        dataset_version_id: UUID of the dataset version to attach.
+        project_name: Name of the project (provide this or project_id).
+        project_id: UUID of the project (provide this or project_name).
+    """
+    try:
+        client = _get_client(ctx)
+        project = _resolve_project(ctx, name=project_name, id=project_id)
+        experiment = project.get_experiment(experiment_name)
+        dv = client.get_dataset_version_by_id(dataset_version_id)
+        experiment.attach_dataset(alias, dv)
+        return format_single(
+            {"experiment": experiment_name, "alias": alias, "dataset_version_id": dataset_version_id},
+            f"Attached dataset '{alias}' to {experiment_name}",
+        )
+    except Exception as exc:
+        raise sdk_error_to_tool_error(exc) from exc
+
+
+@mcp.tool(
+    annotations={
+        "readOnlyHint": False,
+        "destructiveHint": True,
+        "openWorldHint": True,
+    }
+)
+async def picsellia_detach_dataset_from_experiment(
+    ctx: Context,
+    experiment_name: str,
+    dataset_version_id: str,
+    project_name: str | None = None,
+    project_id: str | None = None,
+) -> str:
+    """Detach a dataset version from an experiment.
+
+    Use picsellia_list_experiment_datasets to see currently attached dataset versions and their IDs.
+
+    Args:
+        experiment_name: Name of the experiment.
+        dataset_version_id: UUID of the dataset version to detach.
+        project_name: Name of the project (provide this or project_id).
+        project_id: UUID of the project (provide this or project_name).
+    """
+    try:
+        client = _get_client(ctx)
+        project = _resolve_project(ctx, name=project_name, id=project_id)
+        experiment = project.get_experiment(experiment_name)
+        dv = client.get_dataset_version_by_id(dataset_version_id)
+        experiment.detach_dataset(dv)
+        return format_single(
+            {"experiment": experiment_name, "dataset_version_id": dataset_version_id},
+            f"Detached dataset from {experiment_name}",
+        )
+    except Exception as exc:
+        raise sdk_error_to_tool_error(exc) from exc
+
+
+@mcp.tool(
+    annotations={
+        "readOnlyHint": False,
+        "destructiveHint": False,
+        "openWorldHint": True,
+    }
+)
+async def picsellia_set_experiment_base_model(
+    ctx: Context,
+    experiment_name: str,
+    model_version_id: str,
+    project_name: str | None = None,
+    project_id: str | None = None,
+    attach_parameters: bool | None = None,
+) -> str:
+    """Set or replace the base model version on an existing experiment.
+
+    The base model is the pretrained model used as a starting point for training.
+    Setting it will copy the model's labelmap and files to the experiment.
+
+    Args:
+        experiment_name: Name of the experiment.
+        model_version_id: UUID of the model version to set as base.
+        project_name: Name of the project (provide this or project_id).
+        project_id: UUID of the project (provide this or project_name).
+        attach_parameters: If True, copy the model version's parameters to the experiment.
+            If False, do not copy parameters. If omitted, copies only if experiment has no parameters yet.
+    """
+    try:
+        client = _get_client(ctx)
+        project = _resolve_project(ctx, name=project_name, id=project_id)
+        experiment = project.get_experiment(experiment_name)
+        mv = client.get_model_version_by_id(model_version_id)
+        experiment.set_base_model_version(mv, attach_parameters=attach_parameters)
+        return format_single(
+            {"experiment": experiment_name, "model_version_id": model_version_id},
+            f"Set base model on {experiment_name}",
+        )
+    except Exception as exc:
+        raise sdk_error_to_tool_error(exc) from exc
