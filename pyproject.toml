@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "picsellia-mcp"
+version = "0.1.0"
+description = "MCP server wrapping the Picsellia Python SDK"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp[cli]>=1.1.0",
+    "picsellia>=1.0.0",
+    "pydantic-settings>=2.0.0",
+]
+
+[project.scripts]
+picsellia-mcp = "picsellia_mcp.server:main"
